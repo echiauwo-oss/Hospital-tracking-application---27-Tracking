@@ -1,43 +1,30 @@
-# Real-Time Hospital Equipment & Asset Tracker
+# Hospital Item Tracking Prototype
 
-An end-to-end IoT asset tracking prototype integrating microcontroller hardware polling, real-time backend state synchronization, and an interactive spatial simulation dashboard as a replacement for missing hardware at time of presentation.
+NFC equipment tracking for hospitals. Class project at Western University, Jan to May 2026, built by a 6-person team led by Elliot Chia.
 
-## 1. Problem Context & Objectives
-In hospital ward environments, misplaced high-value mobile equipment (such as infusion pumps, vital sign monitors, and specialized beds) causes critical delays in patient care and thousands of hours in lost nursing productivity. 
+## What it does
+Hospitals lose time looking for mobile equipment like infusion pumps and vital sign monitors. This prototype tracks that equipment in two ways:
 
-This project demonstrates working 
+- **NFC check-in:** an ESP32-C3 with an NFC reader scans an item's tag and registers it on a live web dashboard.
+- **Simulated long-range (UHF) tracking:** real long-range tracking hardware was out of the course's budget and time, so a simulated UHF mode shows items moving between zones on a floorplan. This mode was built with ChatGPT.
 
-**hybrid tracking architecture**:
+The dashboard updates in real time for everyone who has it open.
 
-* **NFC Physical Registration Desk:** High-confidence physical enrollment and check-in via hardware scanning.
-* **UHF Trilateration Simulation:** Spatial floorplan module mapping equipment tags to simulated radio frequency gateway zones.
-* **Low-Latency Ward Telemetry:** Real-time state replication across connected clinical terminals via WebSockets.
-
----
-
-## 2. System Architecture
+## How it fits together
 
 ```text
-[ Hardware Layer ]
-  ESP32-C3 Super Mini + PN532 NFC Module
-         │
-         │  (USB Serial @ 115200 baud)
-         ▼
-[ Ingestion & Event Bus ]
-  backend/hardware.py (Serial worker thread)
-         │
-         │  (Thread callback)
-         ▼
-[ Core State Engine ]
-  backend/server.py (Flask + Flask-SocketIO)
-         │
-         ├── Persistence Layer (backend/store.py ➔ hospital_tracker_data.json)
-         │
-         └── WebSocket Event Broadcast (socketio.emit('state_update'))
-                    │
-                    ▼
-[ Presentation Layer ]
-  frontend/ (Single-page dashboard: app.js, style.css, index.html)
-    ├── NFC Device Registration Modal
-    ├── Ward Inventory Explorer
-    └── UHF Floorplan Simulation Grid
+ESP32-C3 + NFC reader (firmware/esp32_nfc_reader.ino)
+        │  USB serial, 115200 baud
+        ▼
+backend/hardware.py   reads tag IDs from serial on a background thread
+        │
+        ▼
+backend/app.py        Flask + Flask-SocketIO: REST API, pushes updates to browsers
+backend/store.py      saves state to hospital_tracker_data.json
+        │
+        ▼
+frontend/             dashboard: item registration, inventory, UHF floorplan simulation
+```
+
+## Hardware note
+The final build used a PN532 NFC module. The firmware file in this repo is written for an MFRC522 reader (`MFRC522` library over SPI).
